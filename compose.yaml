@@ -1,0 +1,61 @@
+name: wp-bike-workshop
+
+x-wordpress-db: &wordpress-db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: bike
+  WORDPRESS_DB_USER: bike
+  WORDPRESS_DB_PASSWORD: bike-local-db
+
+services:
+  db:
+    image: mariadb:11.4.9
+    environment:
+      MARIADB_DATABASE: bike
+      MARIADB_USER: bike
+      MARIADB_PASSWORD: bike-local-db
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:7.1.5-php8.4-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8099:80"
+    environment: *wordpress-db
+    volumes:
+      - ./wordpress:/var/www/html
+      - ./themes/bike-workshop:/var/www/html/wp-content/themes/bike-workshop:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  cli:
+    image: wordpress:cli-2.12.0-php8.4
+    profiles: ["cli"]
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    # The CLI image is Alpine (www-data is 82); files must stay owned by the Apache image's www-data.
+    user: "33:33"
+    environment:
+      <<: *wordpress-db
+      HOME: /tmp
+      BIKE_WORKSHOP_PROJECT: ${COMPOSE_PROJECT_NAME:-wp-bike-workshop}
+    volumes:
+      - ./wordpress:/var/www/html
+      - ./themes/bike-workshop:/var/www/html/wp-content/themes/bike-workshop:ro
+      - ./scripts:/scripts:ro
+      - ./content:/content:ro
+
+volumes:
+  database:

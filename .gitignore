@@ -1,0 +1,10 @@
+/.ai/
+
+# IDEs
+.idea/
+
+# Local agent settings
+.claude/settings.local.json
+
+# WordPress core, plugins, and uploads (bind-mounted into the container)
+/wordpress*/
