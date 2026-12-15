@@ -26,12 +26,13 @@ To add it once by hand, follow [Existing sites: add the Services link](seasonal-
 
 ### Advanced Custom Fields
 
-Every `make setup` runs `wp plugin install advanced-custom-fields --version=6.8.12 --activate`, without `--force`, so it never replaces an installed ACF:
+`make setup` and `make update` read the ACF version and its official package URL from the managed-plugin list in `scripts/plugins.sh`; adding a managed plugin is one more line in that list.
+`make setup` applies it as follows:
 
 | ACF before `make setup` | Result |
 | --- | --- |
-| Not installed | Installs 6.8.12 and activates it. |
-| 6.8.12, active | Nothing changes. |
+| Missing | Installs 6.8.13.1 and activates it. |
+| 6.8.13.1, active | Nothing changes. |
 | Installed but inactive | Activates it, so a deactivated ACF comes back on every run. |
 | Another version | Keeps that version, without upgrading or downgrading it, and activates it. |
 
@@ -41,12 +42,71 @@ To compare the installed version with the pin, run this read-only check:
 docker compose run --rm cli wp plugin get advanced-custom-fields --field=version
 ```
 
-The first run that installs ACF downloads it from WordPress.org and needs network access.
-Offline, `make setup` stops with WP-CLI's error before it creates any page; run it again when you are online.
+The first run that installs ACF downloads it from the official ACF server and needs network access.
+Before installing, the download must be a zip archive whose plugin folder and version match the list entry; after installing, the installed version must match too.
+If the download fails or the package does not match, `make setup` stops before installing the plugin; if the installed version does not match, it stops before activating it.
+Either way the message names the plugin, the expected value, and what it found, and no page has been created yet; fix the cause or go online, then run it again.
 
 If a run is interrupted after the WordPress install, for example by a stopped container or a cancelled command, the next run continues from where it stopped.
 Two failures need your action first, because every retry stops at the same point until you fix them: a [Home conflict](#home-conflict) and [an initial install that cannot be resumed](#an-initial-install-that-cannot-be-resumed).
 Follow the steps in those sections, then run `make setup` again.
+
+## Updating WordPress and ACF
+
+### Version pins
+
+| Component | Pin | Current version |
+| --- | --- | --- |
+| WordPress core | The `wordpress` image tag in `compose.yaml` | 7.2 (`wordpress:7.2.0-php8.4-apache`) |
+| ACF | The managed-plugin list in `scripts/plugins.sh` | 6.8.13.1 |
+| MariaDB | The `db` image tag in `compose.yaml` | 11.4.9 |
+| WP-CLI | The `cli` image tag in `compose.yaml` | 2.12 (`wordpress:cli-2.12.0-php8.4`) |
+
+### Which command to run
+
+| Command | Use it when | What it does to `./wordpress` and the database |
+| --- | --- | --- |
+| `make up` | You only want the site running. | Starts the containers. It does not upgrade the files in `./wordpress`, because the image copies its core files only into an empty `./wordpress`. |
+| `make setup` | The site is new, or setup has not finished yet. | Installs the site, or finishes and repairs it as described in [What `make setup` does](#what-make-setup-does). It installs a missing managed plugin but keeps an installed plugin at its current version. |
+| `make update` | You pulled a new WordPress image tag or a new managed-plugin version, and the site is already set up. | Upgrades an existing site's core files, database, and managed plugins to the pins, and keeps any version that is newer than a pin. |
+
+### What `make update` does
+
+`make update` first starts the stack, then reads the target core version from the running WordPress image.
+It then runs three steps in order, and a failed step stops the run before the next one:
+
+1. If the installed core is older than the target, it upgrades the files in `./wordpress` to the target version, downloading it from WordPress.org.
+   An equal or newer core, such as a nightly build, is kept.
+2. It runs the WordPress database upgrade, which reports that the database is already at the latest version when there is nothing to do.
+3. For each managed plugin, it installs a missing plugin and upgrades an older one to the pinned version, downloading the package from the ACF download host (`connect.advancedcustomfields.com`).
+   It keeps a newer version, and activates the plugin if it is inactive.
+   Before installing, the package must pass the same checks as in [Advanced Custom Fields](#advanced-custom-fields).
+
+All three steps run with other plugins and themes not loaded, so a plugin that does not work with the new core cannot block the update.
+Existing pages, page fields, the active theme, and unmanaged plugins such as Akismet and Hello Dolly are left alone.
+Core and plugin upgrades need network access.
+A second `make update` changes nothing.
+
+After updating, check **Plugins** in the admin and open the [Seasonal tune-up page](http://localhost:8099/seasonal-tune-up/).
+
+### Resuming a partial update
+
+If `make update` stops partway, for example because a download failed, it exits non-zero and shows the error, for example `Error: Download failed.` from a core download.
+The steps that ran before it are kept, and the later steps did not run.
+Fix the cause, for example by going online, then run `make update` again.
+The rerun skips a core upgrade that already finished, then runs the remaining steps.
+
+### A site that is not installed
+
+On a site that was never set up, `make update` stops with a non-zero exit and this message:
+
+```text
+WordPress is not installed. Run make setup first.
+```
+
+It installs and activates nothing.
+WP-CLI may print a PHP warning about `HTTP_HOST` just before that message; it comes from WordPress itself and can be ignored.
+Run `make setup` to install the site; it already applies the pinned versions.
 
 ## Navigation and permalinks
 
