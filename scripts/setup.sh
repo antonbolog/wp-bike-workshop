@@ -68,6 +68,9 @@ if [ -z "$complete" ]; then
 			"Nothing was reset or deleted: the database and ./wordpress of '$project' were left unchanged."
 fi
 
+# After the admin check, so an unresumable install stays untouched; without --force, so an installed ACF is kept.
+wp plugin install advanced-custom-fields --version=6.8.12 --activate
+
 # The flag goes first so that a Home created by an interrupted run is still assigned on the retry.
 pages=$(root_pages)
 if [ -z "$(pick "$pages" home)" ]; then
@@ -85,6 +88,7 @@ fi
 
 [ -n "$(pick "$pages" services)" ] || create_page services Services
 [ -n "$(pick "$pages" contact)" ] || create_page contact Contact
+[ -n "$(pick "$pages" seasonal-tune-up)" ] || create_page seasonal-tune-up "Seasonal tune-up"
 
 if [ -z "$complete" ]; then
 	wp theme activate bike-workshop
