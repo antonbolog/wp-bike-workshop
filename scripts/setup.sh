@@ -68,8 +68,8 @@ if [ -z "$complete" ]; then
 			"Nothing was reset or deleted: the database and ./wordpress of '$project' were left unchanged."
 fi
 
-# After the admin check, so an unresumable install stays untouched; without --force, so an installed ACF is kept.
-wp plugin install advanced-custom-fields --version=6.8.12 --activate
+# After the admin check, so an unresumable install stays untouched.
+sh /scripts/plugins.sh
 
 # The flag goes first so that a Home created by an interrupted run is still assigned on the retry.
 pages=$(root_pages)
