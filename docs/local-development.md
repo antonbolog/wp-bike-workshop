@@ -10,7 +10,9 @@ The site is published only on `127.0.0.1:8099`, so only one project can use the 
 
 ## What `make setup` does
 
-The first complete run installs WordPress, activates the `bike-workshop` theme, sets **Post name** permalinks, creates the Home, Services, and Contact pages from `content/`, and makes Home the front page.
+The first complete run installs WordPress, installs and activates [Advanced Custom Fields](#advanced-custom-fields), activates the `bike-workshop` theme, sets **Post name** permalinks, creates the Home, Services, Contact, and Seasonal tune-up pages from `content/`, and makes Home the front page.
+The new Services page links to the Seasonal tune-up page at `/seasonal-tune-up/`.
+[Seasonal tune-up](seasonal-tune-up.md) explains that page's price and duration fields and how to check them as an Editor.
 It then records that the initial setup is complete.
 
 A later run:
@@ -18,6 +20,29 @@ A later run:
 - creates only the starter pages that are missing, and never updates, publishes, renames, or trashes an existing page;
 - keeps theme, permalink, **Settings > Reading**, and user changes made after the first complete run;
 - finishes a Home repair that an earlier run started, by making the recreated Home the front page.
+
+On a site set up before the Seasonal tune-up page existed, the next `make setup` creates that page but does not add the link to the existing Services page.
+To add it once by hand, follow [Existing sites: add the Services link](seasonal-tune-up.md#existing-sites-add-the-services-link).
+
+### Advanced Custom Fields
+
+Every `make setup` runs `wp plugin install advanced-custom-fields --version=6.8.12 --activate`, without `--force`, so it never replaces an installed ACF:
+
+| ACF before `make setup` | Result |
+| --- | --- |
+| Not installed | Installs 6.8.12 and activates it. |
+| 6.8.12, active | Nothing changes. |
+| Installed but inactive | Activates it, so a deactivated ACF comes back on every run. |
+| Another version | Keeps that version, without upgrading or downgrading it, and activates it. |
+
+To compare the installed version with the pin, run this read-only check:
+
+```sh
+docker compose run --rm cli wp plugin get advanced-custom-fields --field=version
+```
+
+The first run that installs ACF downloads it from WordPress.org and needs network access.
+Offline, `make setup` stops with WP-CLI's error before it creates any page; run it again when you are online.
 
 If a run is interrupted after the WordPress install, for example by a stopped container or a cancelled command, the next run continues from where it stopped.
 Two failures need your action first, because every retry stops at the same point until you fix them: a [Home conflict](#home-conflict) and [an initial install that cannot be resumed](#an-initial-install-that-cannot-be-resumed).
@@ -44,7 +69,7 @@ A Home repair that is still pending makes Home the front page again and override
 
 ### A trashed starter page
 
-If Home, Services, or Contact is in the trash, the next `make setup` creates a new page with the same slug, so the navigation keeps working.
+If Home, Services, Contact, or Seasonal tune-up is in the trash, the next `make setup` creates a new page with the same slug, so the navigation and the Services link keep working.
 The trashed page's edits are not shown on the new page.
 
 To keep those edits, restore the page from the trash before you run `make setup`.
