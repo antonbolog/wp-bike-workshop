@@ -13,16 +13,21 @@ The site is published only on `127.0.0.1:8099`, so only one project can use the 
 The first complete run installs WordPress, installs and activates [Advanced Custom Fields](#advanced-custom-fields), activates the `bike-workshop` theme, sets **Post name** permalinks, creates the Home, Services, Contact, and Seasonal tune-up pages from `content/`, and makes Home the front page.
 The new Services page links to the Seasonal tune-up page at `/seasonal-tune-up/`.
 [Seasonal tune-up](seasonal-tune-up.md) explains that page's price and duration fields and how to check them as an Editor.
+It also creates the **Workshop contact** synced pattern that the footer and the Contact page show; [Workshop contact block](contact-block.md) explains how an Editor changes the phone number.
 It then records that the initial setup is complete.
 
 A later run:
 
 - creates only the starter pages that are missing, and never updates, publishes, renames, or trashes an existing page;
+- creates the **Workshop contact** pattern only when no pattern with the slug `bw-contact` exists outside the Trash, and never changes an existing one;
 - keeps theme, permalink, **Settings > Reading**, and user changes made after the first complete run;
 - finishes a Home repair that an earlier run started, by making the recreated Home the front page.
 
 On a site set up before the Seasonal tune-up page existed, the next `make setup` creates that page but does not add the link to the existing Services page.
 To add it once by hand, follow [Existing sites: add the Services link](seasonal-tune-up.md#existing-sites-add-the-services-link).
+
+On a site set up before the Workshop contact block existed, the next `make setup` creates the pattern and the footer shows it, but the existing Contact page keeps its own phone paragraph.
+To connect it once by hand, follow [Existing sites: add the block to Contact](contact-block.md#existing-sites-add-the-block-to-contact).
 
 ### Advanced Custom Fields
 
@@ -135,6 +140,11 @@ The trashed page's edits are not shown on the new page.
 To keep those edits, restore the page from the trash before you run `make setup`.
 If setup has already created the replacement, the restored page comes back as a draft.
 Trash or delete the replacement first, then publish the restored page.
+
+### A missing or duplicated Workshop contact pattern
+
+If the footer or the Contact page lost the workshop phone and email, or the two show different numbers, follow [Recovering the pattern](contact-block.md#recovering-the-pattern).
+`make setup` only recreates a missing pattern; restoring the original or reconnecting Contact is a manual step.
 
 ### Home conflict
 

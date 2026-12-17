@@ -9,9 +9,13 @@ stop_setup() {
 	exit 1
 }
 
-# Slug filters (--name, --post_name__in) hide draft pages, so the root-level pages are listed in full and filtered here.
+# Slug filters (--name, --post_name__in) hide drafts, so root-level pages and synced patterns are listed in full and filtered here.
 root_pages() {
 	wp post list --post_type=page --post_parent=0 --post_status=any --posts_per_page=-1 --fields=ID,post_name,post_status --format=csv
+}
+
+synced_patterns() {
+	wp post list --post_type=wp_block --post_status=any --posts_per_page=-1 --fields=ID,post_name,post_status --format=csv
 }
 
 pick() {
@@ -70,6 +74,12 @@ fi
 
 # After the admin check, so an unresumable install stays untouched.
 sh /scripts/plugins.sh
+
+# The footer and the Contact seed render this pattern; a trashed one counts as missing.
+patterns=$(synced_patterns)
+if [ -z "$(pick "$patterns" bw-contact)" ]; then
+	wp post create /content/contact-block.html --post_type=wp_block --post_status=publish --post_name=bw-contact --post_title="Workshop contact" --porcelain
+fi
 
 # The flag goes first so that a Home created by an interrupted run is still assigned on the retry.
 pages=$(root_pages)

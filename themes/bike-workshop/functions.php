@@ -3,6 +3,96 @@
 defined('ABSPATH') || exit;
 
 const BIKE_WORKSHOP_SEASONAL_SLUG = 'seasonal-tune-up';
+const BIKE_WORKSHOP_CONTACT_SLUG  = 'bw-contact';
+
+function bike_workshop_contact_pattern_id(): int
+{
+    static $pattern_id = null;
+
+    if (null === $pattern_id) {
+        $ids = get_posts([
+            'post_type'      => 'wp_block',
+            'name'           => BIKE_WORKSHOP_CONTACT_SLUG,
+            'post_status'    => 'publish',
+            'posts_per_page' => 1,
+            'fields'         => 'ids',
+            'orderby'        => 'ID',
+            'order'          => 'ASC',
+        ]);
+
+        $pattern_id = (int) ($ids[0] ?? 0);
+    }
+
+    return $pattern_id;
+}
+
+function bike_workshop_tel_href(string $text): ?string
+{
+    $number = str_replace([' ', "\u{00A0}", '-', '.', '(', ')'], '', $text);
+
+    return 1 === preg_match('/^\+[1-9][0-9]{6,14}\z/', $number) ? 'tel:' . $number : null;
+}
+
+// Editors change link text and URL separately, so the URL follows the visible number and a stale one never dials.
+function bike_workshop_derive_tel_links(string $block_content, array $parsed_block): string
+{
+    $pattern_id = bike_workshop_contact_pattern_id();
+
+    if (0 === $pattern_id || $pattern_id !== (int) ($parsed_block['attrs']['ref'] ?? 0)) {
+        return $block_content;
+    }
+
+    $html = new WP_HTML_Tag_Processor($block_content);
+
+    while ($html->next_tag('A')) {
+        $href = $html->get_attribute('href');
+
+        if (! is_string($href) || 0 !== stripos($href, 'tel:')) {
+            continue;
+        }
+
+        $html->set_bookmark('tel');
+        $text = '';
+
+        while ($html->next_token() && ! ('A' === $html->get_tag() && $html->is_tag_closer())) {
+            if ('#text' === $html->get_token_type()) {
+                $text .= $html->get_modifiable_text();
+            }
+        }
+
+        $html->seek('tel');
+        $html->release_bookmark('tel');
+        $tel = bike_workshop_tel_href($text);
+
+        if (null === $tel) {
+            $html->remove_attribute('href');
+        } else {
+            $html->set_attribute('href', $tel);
+        }
+    }
+
+    return $html->get_updated_html();
+}
+
+add_filter('render_block_core/block', 'bike_workshop_derive_tel_links', 10, 2);
+
+add_action(
+    'init',
+    static function (): void {
+        $pattern_id = bike_workshop_contact_pattern_id();
+
+        if (0 === $pattern_id) {
+            return;
+        }
+
+        // Theme files cannot know a per-site post ID, so the footer and the Contact seed reference this slug instead.
+        register_block_pattern('bike-workshop/contact', [
+            'title'    => __('Workshop contact', 'bike-workshop'),
+            'inserter' => false,
+            'content'  => '<!-- wp:block {"ref":' . $pattern_id . '} /-->',
+        ]);
+    },
+);
 
 add_action(
     'acf/include_fields',
