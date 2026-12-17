@@ -9,6 +9,7 @@ This file is the canonical agent instruction source for every tool; do not add a
 | --- | --- |
 | `themes/bike-workshop/` | Source of the child theme; bind-mounted read-only into the containers. |
 | `content/*.html` | Seed markup for the starter pages; read only when setup creates a missing page. |
+| `content/contact-block.html` | Seed of the shared Workshop contact pattern; read only when setup creates the missing pattern. |
 | `scripts/setup.sh` | Idempotent site setup, run inside the `cli` container by `make setup`. |
 | `scripts/update.sh` | Core, database, and managed-plugin upgrade of an installed site, run inside the `cli` container by `make update`. |
 | `scripts/plugins.sh` | Managed-plugin list with pinned versions and package URLs; installs, upgrades, and activates them for `scripts/setup.sh` and `scripts/update.sh`. |
@@ -20,11 +21,12 @@ This file is the canonical agent instruction source for every tool; do not add a
 ## Rules
 
 - MUST NOT edit anything under `wordpress/`; change the theme in `themes/bike-workshop/` or setup in `scripts/setup.sh`.
-- MUST keep `scripts/setup.sh` safe to rerun: create only missing pages, and never update, publish, rename, trash, or delete existing content.
+- MUST keep `scripts/setup.sh` safe to rerun: create only missing pages and the missing contact pattern, and never update, publish, rename, trash, or delete existing content.
 - MUST NOT run `docker compose down -v` or delete `./wordpress` without explicit user confirmation; both destroy the local site.
 - Editing `content/*.html` affects only newly created pages; document any manual step existing sites need, as `docs/seasonal-tune-up.md` does for the Services link.
 - Keep ACF field groups in code (`acf/include_fields` in `functions.php`); never rely on field groups stored in the database.
 - The Seasonal tune-up code depends on the slug `seasonal-tune-up` (`BIKE_WORKSHOP_SEASONAL_SLUG`) and the `bw-primary-content` class in `templates/page.html`; change them together.
+- The Workshop contact block depends on the synced-pattern slug `bw-contact` (`BIKE_WORKSHOP_CONTACT_SLUG` in `functions.php`, a literal in `scripts/setup.sh`), the registered pattern `bike-workshop/contact` referenced by `parts/footer.html` and `content/contact.html`, and the `render_block_core/block` filter in `functions.php` that derives the pattern's `tel:` URLs from the visible number; change them together.
 - Version pins (WordPress, MariaDB, WP-CLI in `compose.yaml`; ACF in the managed-plugin list of `scripts/plugins.sh`) are mirrored in `README.md` and `docs/local-development.md`; update all of them together.
 - ACF is the only plugin; do not add plugins or WooCommerce without a ticket that asks for it.
 - The credentials in `README.md` and `compose.yaml` are intentional, local-only values.
@@ -44,6 +46,7 @@ This file is the canonical agent instruction source for every tool; do not add a
 - Write one sentence per line in Markdown.
 - Setup behavior, updates and version pins, recovery, and permalinks: `docs/local-development.md`.
 - Seasonal tune-up fields and rendering: `docs/seasonal-tune-up.md`.
+- Workshop contact block, its Editor steps, and the existing-site step: `docs/contact-block.md`.
 
 ## Git
 
