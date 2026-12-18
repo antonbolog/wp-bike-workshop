@@ -51,3 +51,4 @@ Rerunning `make setup` preserves existing pages.
 - [Troubleshooting and recovery](docs/local-development.md#recovering-from-problems)
 - [Seasonal tune-up price and duration](docs/seasonal-tune-up.md)
 - [Workshop contact block](docs/contact-block.md)
+- [Technical SEO checks](docs/technical-seo.md)
